@@ -82,8 +82,9 @@ export default async function PostPage({ params, searchParams }: PageProps) {
   const notice = query.comment ? NOTICES[query.comment] : null;
 
   return (
-    <article className="stack">
+    <article className="article stack">
       <header className="article-header stack">
+        <Link href="/">All posts</Link>
         <h1 className="article-title">{post.title}</h1>
         <p className="post-meta">
           {formatDate(post.published_at)} · {minutes} min read
@@ -107,8 +108,8 @@ export default async function PostPage({ params, searchParams }: PageProps) {
 
       <Markdown content={post.content_markdown ?? ""} />
 
-      <section className="comments stack">
-        <h2>Comments</h2>
+      <section className="comments stack" id="comments">
+        <h2>Comments ({comments.length})</h2>
 
         {notice ? <p className={notice.className}>{notice.text}</p> : null}
 
@@ -134,12 +135,12 @@ export default async function PostPage({ params, searchParams }: PageProps) {
             Comment
             <textarea name="body" required minLength={3} maxLength={2000} rows={5} />
           </label>
-          <button type="submit" className="primary">Submit comment</button>
+          <button type="submit" className="primary">Post comment</button>
         </form>
 
         <div className="stack">
           {comments.length === 0 ? (
-            <p>No comments yet.</p>
+            <p>No comments yet. Start the conversation.</p>
           ) : (
             comments.map((comment) => (
               <div key={comment.id} className="comment">

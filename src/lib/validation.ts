@@ -1,5 +1,5 @@
 import { z, ZodError } from "zod";
-import { slugify } from "./utils";
+import { slugify } from "./text";
 
 const urlSchema = z.string().url().max(2048);
 
@@ -206,7 +206,8 @@ export function parsePostFormData(formData: FormData): PostInput {
     });
   } catch (error) {
     if (error instanceof ZodError) {
-      throw new Error(error.issues[0]?.message ?? "Invalid post data.");
+      const issue = error.issues[0];
+      throw new Error(issue ? `${issue.path.join(" > ")}: ${issue.message}` : "Invalid post data.");
     }
 
     throw error;

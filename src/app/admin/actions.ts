@@ -16,94 +16,47 @@ export async function logout() {
   redirect("/login");
 }
 
-export async function createPost(formData: FormData) {
-  await requireAdmin();
+export type SaveState = { ok?: boolean; error?: string };
 
-  let input;
-
-  try {
-    input = parsePostFormData(formData);
-  } catch (error) {
-    redirect(`/admin/posts/new?error=${encodeURIComponent(getErrorMessage(error))}`);
-    return;
-  }
-
-  const existing = await query<{ id: string }>(
-    `select id from posts where slug = $1 limit 1`,
-    [input.slug]
-  );
-
-  if (existing.length > 0) {
-    redirect("/admin/posts/new?error=A post with this slug already exists.");
-    return;
-  }
-
-  await query(
-    `
-      insert into posts (slug, title, excerpt, content_markdown, metadata, status, published_at)
-      values ($1, $2, $3, $4, $5::jsonb, $6, $7)
-    `,
-    [
-      input.slug, input.title, input.excerpt, input.content,
-      JSON.stringify(input.metadata ?? {}), input.status,
-      input.publishedAt ? input.publishedAt.toISOString() : null
-    ]
-  );
-
-  revalidatePath("/");
-  revalidatePath("/admin/posts");
-
-  redirect("/admin/posts?message=Post created.");
-}
-
-export async function updatePost(formData: FormData) {
+// Returns errors instead of redirecting, so the editor keeps what was typed.
+export async function savePost(_prev: SaveState, formData: FormData): Promise<SaveState> {
   await requireAdmin();
 
   const id = String(formData.get("id") ?? "");
 
-  if (!id) {
-    redirect("/admin/posts");
-    return;
-  }
-
-  let input;
-
   try {
-    input = parsePostFormData(formData);
-  } catch (error) {
-    redirect(`/admin/posts/${id}/edit?error=${encodeURIComponent(getErrorMessage(error))}`);
-    return;
-  }
-
-  const existing = await query<{ id: string }>(
-    `select id from posts where slug = $1 and id <> $2 limit 1`,
-    [input.slug, id]
-  );
-
-  if (existing.length > 0) {
-    redirect(`/admin/posts/${id}/edit?error=Another post already uses this slug.`);
-    return;
-  }
-
-  await query(
-    `
-      update posts
-      set slug = $2, title = $3, excerpt = $4, content_markdown = $5,
-          metadata = $6::jsonb, status = $7, published_at = $8, updated_at = now()
-      where id = $1
-    `,
-    [
-      id, input.slug, input.title, input.excerpt, input.content,
+    const input = parsePostFormData(formData);
+    const values = [
+      input.slug, input.title, input.excerpt, input.content,
       JSON.stringify(input.metadata ?? {}), input.status,
       input.publishedAt ? input.publishedAt.toISOString() : null
-    ]
-  );
+    ];
 
-  revalidatePath("/");
-  revalidatePath("/admin/posts");
-  revalidatePath(`/post/${input.slug}`);
+    const rows = id
+      ? await query(
+          `update posts set slug = $1, title = $2, excerpt = $3, content_markdown = $4,
+             metadata = $5::jsonb, status = $6, published_at = $7
+           where id = $8 returning id`,
+          [...values, id]
+        )
+      : await query(
+          `insert into posts (slug, title, excerpt, content_markdown, metadata, status, published_at)
+           values ($1, $2, $3, $4, $5::jsonb, $6, $7) returning id`,
+          values
+        );
 
-  redirect("/admin/posts?message=Post updated.");
+    if (rows.length === 0) return { error: "This post no longer exists." };
+
+    revalidatePath("/");
+    revalidatePath("/admin/posts");
+    revalidatePath(`/post/${input.slug}`);
+    return { ok: true };
+  } catch (error) {
+    if ((error as { code?: string }).code === "23505") {
+      return { error: "Another post already uses this link. Change the slug and save again." };
+    }
+    return { error: getErrorMessage(error) };
+  }
 }
 
 export async function deletePost(formData: FormData) {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ConfirmButton from "@/components/ConfirmButton";
 import { getAdminComments } from "@/lib/comments";
 import { deleteComment, setCommentStatus } from "@/app/admin/actions";
 import { formatDate } from "@/lib/utils";
@@ -58,7 +59,7 @@ export default async function AdminCommentsPage({
                   ))}
                   <form action={deleteComment} className="inline-form">
                     <input type="hidden" name="id" value={comment.id} />
-                    <button type="submit" className="danger">Delete</button>
+                    <ConfirmButton message="Delete this comment? This cannot be undone." />
                   </form>
                 </div>
               </div>

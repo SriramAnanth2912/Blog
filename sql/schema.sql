@@ -49,3 +49,10 @@ for each row execute function set_updated_at();
 drop trigger if exists comments_set_updated_at on comments;
 create trigger comments_set_updated_at before update on comments
 for each row execute function set_updated_at();
+
+create table if not exists login_attempts (
+  ip_hash text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists login_attempts_ip_idx on login_attempts(ip_hash, created_at);

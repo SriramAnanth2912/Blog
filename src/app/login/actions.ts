@@ -3,6 +3,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
 import { createAdminSession } from "@/lib/auth";
+import { clearLoginAttempts, takeLoginAttempt } from "@/lib/loginLimit";
 
 function safeCompare(input: string, expected: string): boolean {
   const inputBuffer = Buffer.from(String(input));
@@ -20,13 +21,18 @@ export async function login(formData: FormData) {
   const expectedPassword = process.env.ADMIN_PASSWORD;
 
   if (!expectedPassword) {
-    redirect("/login?error=ADMIN_PASSWORD is not configured.");
+    redirect("/login?error=config");
+  }
+
+  if (!(await takeLoginAttempt())) {
+    redirect("/login?error=limited");
   }
 
   if (!safeCompare(password, expectedPassword)) {
-    redirect("/login?error=Invalid password.");
+    redirect("/login?error=invalid");
   }
 
+  await clearLoginAttempts();
   await createAdminSession();
   redirect("/admin");
 }

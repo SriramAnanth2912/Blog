@@ -1,30 +1,45 @@
 import Link from "next/link";
-import { getAdminStats } from "@/lib/posts";
+import { getAdminStats, getAllPostsAdmin } from "@/lib/posts";
+import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Dashboard" };
 
 export default async function AdminDashboardPage() {
-  const stats = await getAdminStats();
+  const [stats, posts] = await Promise.all([getAdminStats(), getAllPostsAdmin()]);
+  const cards = [
+    ["Published", stats.publishedPosts, "/admin/posts"],
+    ["All posts", stats.posts, "/admin/posts"],
+    ["Comments to review", stats.pendingComments, "/admin/comments"],
+    ["All comments", stats.totalComments, "/admin/comments"]
+  ] as const;
 
   return (
     <div className="stack">
-      <h1>Admin dashboard</h1>
-
-      <div className="post-list">
-        <div className="post-card">
-          <h2>Posts</h2>
-          <p>Total posts: {stats.posts}</p>
-          <p>Published posts: {stats.publishedPosts}</p>
-          <Link href="/admin/posts">Manage posts</Link>
-        </div>
-
-        <div className="post-card">
-          <h2>Comments</h2>
-          <p>Total comments: {stats.totalComments}</p>
-          <p>Pending comments: {stats.pendingComments}</p>
-          <Link href="/admin/comments">Moderate comments</Link>
-        </div>
+      <div className="page-head">
+        <h1>Dashboard</h1>
+        <Link href="/admin/posts/new" className="button primary">Write a post</Link>
       </div>
+
+      <div className="stats">
+        {cards.map(([label, value, href]) => (
+          <Link key={label} href={href} className="panel stat">
+            <strong>{value}</strong>
+            {label}
+          </Link>
+        ))}
+      </div>
+
+      <section className="panel">
+        <h2>Recently edited</h2>
+        {posts.length === 0 ? <p className="muted">No posts yet. Write your first one.</p> : null}
+        {posts.slice(0, 5).map((post) => (
+          <Link key={post.id} href={`/admin/posts/${post.id}/edit`} className="row">
+            <span>{post.title}</span>
+            <span className="muted">{post.status}, {formatDate(post.updated_at)}</span>
+          </Link>
+        ))}
+      </section>
     </div>
   );
 }

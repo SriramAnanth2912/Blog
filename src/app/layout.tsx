@@ -3,21 +3,23 @@ import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Next Neon Blog", template: "%s | Next Neon Blog" },
+  title: { default: "Sriram's Blog", template: "%s | Sriram's Blog" },
   description:
-    "A Next.js blog using Neon PostgreSQL, Markdown content, JSON metadata, and moderated comments."
+    "Writing and notes."
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Instrument+Sans:wght@400;500;600&display=swap" />
+      </head>
       <body>
         <header className="header">
           <div className="container header-inner">
-            <Link href="/" className="site-title">Next Neon Blog</Link>
+            <Link href="/" className="site-title">Sriram's Blog</Link>
             <nav className="nav">
               <Link href="/">Home</Link>
-              <Link href="/admin">Admin</Link>
             </nav>
           </div>
         </header>
@@ -27,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </main>
 
         <footer className="footer">
-          <div className="container">Built with Next.js, Neon, Markdown, and JSON metadata.</div>
+          <div className="container">© {new Date().getFullYear()} Sriram's Blog</div>
         </footer>
       </body>
     </html>
